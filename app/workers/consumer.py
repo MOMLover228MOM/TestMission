@@ -1,11 +1,3 @@
-"""Обработчик очереди payments.new: гоняет платёж через шлюз и шлёт webhook.
-
-Обработка идемпотентна: шлюз дёргается только для платежей в статусе pending.
-Если сообщение прилетело повторно (после ретрая из-за неотправленного
-webhook), статус уже проставлен и мы не перезапускаем шлюз заново — только
-пытаемся до-доставить уведомление.
-"""
-
 import logging
 from datetime import datetime, timezone
 from uuid import UUID
@@ -31,11 +23,6 @@ logger = logging.getLogger("consumer")
 
 
 def _attempt_number(message: RabbitMessage) -> int:
-    """Номер попытки (с 1) по заголовку x-death.
-
-    RabbitMQ инкрементит count каждый раз, когда сообщение дед-леттерится из
-    retry-очереди по TTL. Первая доставка — x-death ещё нет, значит попытка 1.
-    """
     x_death = (message.headers or {}).get("x-death")
     if not x_death:
         return 1
@@ -48,17 +35,11 @@ def _attempt_number(message: RabbitMessage) -> int:
 
 
 async def _process_payment(payment_id: UUID) -> Payment | None:
-    """Прогнать платёж через шлюз ровно один раз.
-
-    Возвращает платёж. Блокировка строки + проверка статуса не дают повторно
-    обработать уже завершённый платёж, если сообщение придёт снова.
-    """
     async with async_session_factory() as session, session.begin():
         payment = await session.get(Payment, payment_id, with_for_update=True)
         if payment is None:
             return None
         if payment.status != PaymentStatus.PENDING:
-            # Уже обработан — шлюз не трогаем, отдаём как есть.
             return payment
 
         payment.status = await process_via_gateway()
@@ -68,12 +49,6 @@ async def _process_payment(payment_id: UUID) -> Payment | None:
 
 
 async def _send_to_retry_or_dlq(message: RabbitMessage, attempt: int) -> None:
-    """Отправить сообщение на ретрай (с экспоненциальной задержкой) или в DLQ.
-
-    Ретрай — это публикация в retry-очередь с per-message TTL, откуда сообщение
-    дед-леттерится обратно в основную очередь. После исчерпания попыток уходит
-    в DLQ на разбор.
-    """
     raw = message.raw_message
     channel = await broker._connection.channel()
     try:
@@ -125,7 +100,6 @@ async def handle_payment(event: dict, message: RabbitMessage) -> None:
     if not payment.webhook_url:
         return
 
-    # Обработка платежа завершена; дальше ретраим только доставку webhook.
     try:
         await deliver_webhook(
             payment.webhook_url,

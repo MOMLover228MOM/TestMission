@@ -35,7 +35,6 @@ async def create_payment(
 
     payment, created = await PaymentService(session).create(payload, idempotency_key)
 
-    # Повторный запрос с тем же ключом — отдаём существующий платёж как 200.
     if not created:
         response.status_code = status.HTTP_200_OK
 

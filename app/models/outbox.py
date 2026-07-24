@@ -11,9 +11,6 @@ from app.core.db import Base
 
 
 class OutboxEvent(Base):
-    """Событие пишется сюда в одной транзакции с платежом; relay потом
-    публикует pending-строки в RabbitMQ."""
-
     __tablename__ = "outbox"
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)

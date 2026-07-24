@@ -11,8 +11,6 @@ from app.core.config import settings
 
 engine = create_async_engine(settings.database_url, pool_pre_ping=True)
 
-# expire_on_commit=False, чтобы после commit можно было читать поля объекта
-# (id, created_at) без похода в БД.
 async_session_factory = async_sessionmaker(
     engine, class_=AsyncSession, expire_on_commit=False, autoflush=False
 )

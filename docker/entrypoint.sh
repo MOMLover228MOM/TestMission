@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Первый аргумент выбирает роль:
-#   api      — миграции, затем FastAPI
-#   consumer — дождаться схему, затем воркер (consumer + outbox relay)
-
 ROLE="${1:-api}"
 
 wait_for_schema() {

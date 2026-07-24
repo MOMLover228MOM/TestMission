@@ -1,5 +1,3 @@
-"""Доставка webhook с экспоненциальным backoff."""
-
 import asyncio
 import logging
 
@@ -11,12 +9,10 @@ logger = logging.getLogger("webhook")
 
 
 class WebhookDeliveryError(Exception):
-    """Webhook не доставлен за все попытки."""
+    pass
 
 
 async def deliver_webhook(url: str, payload: dict) -> None:
-    """POST payload на url. Не доставили за webhook_max_retries — кидаем ошибку,
-    и уже consumer решает, слать ли сообщение на брокерный ретрай/в DLQ."""
     last_error: Exception | None = None
 
     for attempt in range(1, settings.webhook_max_retries + 1):

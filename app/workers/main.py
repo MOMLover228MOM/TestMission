@@ -1,9 +1,3 @@
-"""Точка входа воркера: consumer payments.new + outbox relay в одном процессе.
-
-По ТЗ это единый обработчик, «делающий всё», поэтому relay крутится рядом с
-consumer'ом фоновой задачей.
-"""
-
 import asyncio
 import logging
 
@@ -11,7 +5,7 @@ from faststream import FastStream
 
 from app.core.db import engine
 from app.workers.broker import broker
-from app.workers.consumer import handle_payment  # noqa: F401 — регистрирует подписчик
+from app.workers.consumer import handle_payment  # noqa: F401
 from app.workers.outbox_relay import run_relay
 from app.workers.topology import setup_topology
 
@@ -26,7 +20,6 @@ app = FastStream(broker)
 
 @app.on_startup
 async def on_startup() -> None:
-    # Топологию объявляем до старта подписчиков, чтобы очередь уже существовала.
     await broker.connect()
     await setup_topology()
     logger.info("Топология RabbitMQ объявлена")

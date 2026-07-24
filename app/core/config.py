@@ -4,35 +4,29 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    # Postgres
     postgres_host: str = "postgres"
     postgres_port: int = 5432
     postgres_user: str = "payments"
     postgres_password: str = "payments"
     postgres_db: str = "payments"
 
-    # RabbitMQ
     rabbitmq_host: str = "rabbitmq"
     rabbitmq_port: int = 5672
     rabbitmq_user: str = "guest"
     rabbitmq_password: str = "guest"
 
-    # Auth
     api_key: str = "secret-api-key"
 
-    # Outbox relay
     outbox_poll_interval: float = 1.0
     outbox_batch_size: int = 50
 
-    # Эмуляция шлюза
     processing_min_seconds: float = 2.0
     processing_max_seconds: float = 5.0
     processing_success_rate: float = 0.9
 
-    # Webhook
     webhook_timeout_seconds: float = 10.0
     webhook_max_retries: int = 3
-    webhook_retry_base_delay_ms: int = 1000  # база для экспоненциального backoff
+    webhook_retry_base_delay_ms: int = 1000
 
     @property
     def database_url(self) -> str:
@@ -43,7 +37,6 @@ class Settings(BaseSettings):
 
     @property
     def database_url_sync(self) -> str:
-        """Синхронный URL — для Alembic."""
         return (
             f"postgresql+psycopg2://{self.postgres_user}:{self.postgres_password}"
             f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"

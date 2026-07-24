@@ -1,14 +1,3 @@
-"""Relay из таблицы outbox в RabbitMQ — publisher-часть Outbox pattern.
-
-Событие пишется в outbox в одной транзакции с платежом, поэтому не теряется,
-даже если брокер в тот момент недоступен. Relay опрашивает pending-события и
-публикует их. Гарантия — at-least-once: если процесс упадёт между publish и
-пометкой published, событие уйдёт повторно (consumer идемпотентен).
-
-События берутся с FOR UPDATE SKIP LOCKED, так что несколько relay-инстансов
-не разберут одну и ту же строку.
-"""
-
 import asyncio
 import logging
 from datetime import datetime, timezone
@@ -25,11 +14,6 @@ logger = logging.getLogger("outbox_relay")
 
 
 async def _publish_batch() -> int:
-    """Опубликовать очередную пачку pending-событий. Возвращает число отправленных.
-
-    Каждое событие публикуется и помечается published в своей транзакции —
-    падение на одном не откатывает уже отправленные и не держит долгий лок.
-    """
     async with async_session_factory() as session:
         result = await session.execute(
             select(OutboxEvent.id)
@@ -51,7 +35,6 @@ async def _publish_one(event_id) -> bool:
         event = await session.get(
             OutboxEvent, event_id, with_for_update={"skip_locked": True}
         )
-        # None — другой инстанс уже забрал строку; не PENDING — уже опубликовано.
         if event is None or event.status != OutboxStatus.PENDING:
             return False
 
@@ -79,7 +62,7 @@ async def run_relay() -> None:
             count = await _publish_batch()
             if count:
                 logger.info("Опубликовано событий: %d", count)
-                continue  # есть backlog — не спим, сразу следующая пачка
+                continue
         except Exception:
             logger.exception("Ошибка в relay, повтор через интервал")
         await asyncio.sleep(settings.outbox_poll_interval)

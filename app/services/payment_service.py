@@ -28,11 +28,6 @@ class PaymentService:
     async def create(
         self, data: PaymentCreateRequest, idempotency_key: str
     ) -> tuple[Payment, bool]:
-        """Создать платёж и событие в outbox одной транзакцией.
-
-        Возвращает (payment, created); created=False, если платёж с таким
-        idempotency-ключом уже был — тогда отдаём существующий.
-        """
         existing = await self.get_by_idempotency_key(idempotency_key)
         if existing is not None:
             return existing, False
@@ -47,7 +42,7 @@ class PaymentService:
             webhook_url=str(data.webhook_url) if data.webhook_url else None,
         )
         self._session.add(payment)
-        await self._session.flush()  # нужен payment.id для события
+        await self._session.flush()
 
         self._session.add(
             OutboxEvent(
@@ -68,7 +63,6 @@ class PaymentService:
         try:
             await self._session.commit()
         except IntegrityError:
-            # Гонка: параллельный запрос с тем же ключом успел закоммититься первым.
             await self._session.rollback()
             existing = await self.get_by_idempotency_key(idempotency_key)
             if existing is not None:
