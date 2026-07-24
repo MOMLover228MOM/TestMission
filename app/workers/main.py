@@ -1,12 +1,7 @@
-"""Worker process entrypoint.
+"""Точка входа воркера: consumer payments.new + outbox relay в одном процессе.
 
-Runs, in a single process:
-  * the RabbitMQ topology setup,
-  * the FastStream consumer for ``payments.new``,
-  * the outbox relay loop (publisher).
-
-Per the spec this is the single "consumer that does everything", co-located
-with the outbox relay so the whole async pipeline runs as one deployable unit.
+По ТЗ это единый обработчик, «делающий всё», поэтому relay крутится рядом с
+consumer'ом фоновой задачей.
 """
 
 import asyncio
@@ -16,7 +11,7 @@ from faststream import FastStream
 
 from app.core.db import engine
 from app.workers.broker import broker
-from app.workers.consumer import handle_payment  # noqa: F401 - registers subscriber
+from app.workers.consumer import handle_payment  # noqa: F401 — регистрирует подписчик
 from app.workers.outbox_relay import run_relay
 from app.workers.topology import setup_topology
 
@@ -31,19 +26,15 @@ app = FastStream(broker)
 
 @app.on_startup
 async def on_startup() -> None:
-    # Connect explicitly and declare the full topology BEFORE FastStream starts
-    # the subscribers, so the durable main queue exists with the correct
-    # arguments and the subscriber's declaration matches it.
+    # Топологию объявляем до старта подписчиков, чтобы очередь уже существовала.
     await broker.connect()
     await setup_topology()
-    logger.info("RabbitMQ topology declared")
+    logger.info("Топология RabbitMQ объявлена")
 
 
 @app.after_startup
 async def start_relay() -> None:
-    # Launch the outbox relay as a background task alongside the consumer.
     asyncio.create_task(run_relay())
-    logger.info("Outbox relay task scheduled")
 
 
 @app.on_shutdown

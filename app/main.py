@@ -15,7 +15,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Payment Processing Service",
     version="1.0.0",
-    description="Asynchronous payment processing with Outbox pattern, RabbitMQ, retries and DLQ.",
+    description="Асинхронный процессинг платежей: Outbox, RabbitMQ, retry и DLQ.",
     lifespan=lifespan,
 )
 

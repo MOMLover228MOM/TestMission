@@ -6,8 +6,9 @@ from sqlalchemy import engine_from_config, pool
 from app.core.config import settings
 from app.core.db import Base
 
-# Import all models so that they are registered on Base.metadata.
-import app.models.base_import  # noqa: F401
+# Импортируем модели, чтобы они попали в Base.metadata.
+from app.models.outbox import OutboxEvent  # noqa: F401
+from app.models.payment import Payment  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.database_url_sync)

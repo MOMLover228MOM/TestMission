@@ -11,12 +11,8 @@ from app.core.db import Base
 
 
 class OutboxEvent(Base):
-    """Transactional outbox record.
-
-    Written in the same DB transaction as the business entity so that event
-    publication is guaranteed even if the broker is unavailable at write time.
-    A separate relay polls PENDING rows and publishes them to RabbitMQ.
-    """
+    """Событие пишется сюда в одной транзакции с платежом; relay потом
+    публикует pending-строки в RabbitMQ."""
 
     __tablename__ = "outbox"
 
@@ -34,6 +30,4 @@ class OutboxEvent(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
-    published_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

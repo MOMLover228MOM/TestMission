@@ -1,4 +1,4 @@
-"""Enums and RabbitMQ topology constants shared across the service."""
+"""Общие enum'ы и имена очередей/обменников RabbitMQ."""
 
 from enum import StrEnum
 
@@ -20,20 +20,18 @@ class OutboxStatus(StrEnum):
     PUBLISHED = "published"
 
 
-# --- RabbitMQ topology ---
-# Main flow
+# Основной поток
 PAYMENTS_EXCHANGE = "payments"
 PAYMENTS_NEW_QUEUE = "payments.new"
 PAYMENTS_NEW_ROUTING_KEY = "payments.new"
 
-# Retry flow: messages that fail processing wait here (TTL) and are
-# dead-lettered back to the main queue for another attempt.
+# Ретрай: сообщение ждёт TTL и дед-леттерится обратно в основную очередь
 PAYMENTS_RETRY_EXCHANGE = "payments.retry"
 PAYMENTS_RETRY_QUEUE = "payments.new.retry"
 
-# Dead Letter Queue: messages that exhausted all attempts land here.
+# Dead Letter Queue — сюда после исчерпания попыток
 PAYMENTS_DLX = "payments.dlx"
 PAYMENTS_DLQ = "payments.new.dlq"
 
-# Max processing attempts before a message is routed to the DLQ.
+# Сколько попыток обработки до отправки в DLQ
 MAX_PROCESSING_ATTEMPTS = 3

@@ -9,25 +9,19 @@ from sqlalchemy.orm import DeclarativeBase
 
 from app.core.config import settings
 
-engine = create_async_engine(
-    settings.database_url,
-    echo=False,
-    pool_pre_ping=True,
-)
+engine = create_async_engine(settings.database_url, pool_pre_ping=True)
 
+# expire_on_commit=False, чтобы после commit можно было читать поля объекта
+# (id, created_at) без похода в БД.
 async_session_factory = async_sessionmaker(
-    engine,
-    class_=AsyncSession,
-    expire_on_commit=False,
-    autoflush=False,
+    engine, class_=AsyncSession, expire_on_commit=False, autoflush=False
 )
 
 
 class Base(DeclarativeBase):
-    """Declarative base for all ORM models."""
+    pass
 
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
-    """FastAPI dependency yielding an async DB session."""
     async with async_session_factory() as session:
         yield session

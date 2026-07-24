@@ -9,7 +9,6 @@ from app.models.outbox import OutboxEvent
 from app.models.payment import Payment
 from app.schemas.payment import PaymentCreateRequest
 
-AGGREGATE_TYPE = "payment"
 EVENT_TYPE = "payment.created"
 
 
@@ -29,10 +28,10 @@ class PaymentService:
     async def create(
         self, data: PaymentCreateRequest, idempotency_key: str
     ) -> tuple[Payment, bool]:
-        """Create a payment and its outbox event atomically.
+        """Создать платёж и событие в outbox одной транзакцией.
 
-        Returns (payment, created). ``created`` is False when an existing
-        payment for the same idempotency key is returned instead.
+        Возвращает (payment, created); created=False, если платёж с таким
+        idempotency-ключом уже был — тогда отдаём существующий.
         """
         existing = await self.get_by_idempotency_key(idempotency_key)
         if existing is not None:
@@ -48,34 +47,32 @@ class PaymentService:
             webhook_url=str(data.webhook_url) if data.webhook_url else None,
         )
         self._session.add(payment)
-        # Flush to populate payment.id/created_at before building the event.
-        await self._session.flush()
+        await self._session.flush()  # нужен payment.id для события
 
-        event = OutboxEvent(
-            aggregate_type=AGGREGATE_TYPE,
-            aggregate_id=str(payment.id),
-            event_type=EVENT_TYPE,
-            payload={
-                "payment_id": str(payment.id),
-                "amount": str(payment.amount),
-                "currency": payment.currency,
-                "webhook_url": payment.webhook_url,
-                "metadata": payment.payment_metadata,
-            },
-            status=OutboxStatus.PENDING,
+        self._session.add(
+            OutboxEvent(
+                aggregate_type="payment",
+                aggregate_id=str(payment.id),
+                event_type=EVENT_TYPE,
+                payload={
+                    "payment_id": str(payment.id),
+                    "amount": str(payment.amount),
+                    "currency": payment.currency,
+                    "webhook_url": payment.webhook_url,
+                    "metadata": payment.payment_metadata,
+                },
+                status=OutboxStatus.PENDING,
+            )
         )
-        self._session.add(event)
 
         try:
-            # Single transaction: payment + outbox event committed together.
             await self._session.commit()
         except IntegrityError:
-            # A concurrent request with the same idempotency key won the race.
+            # Гонка: параллельный запрос с тем же ключом успел закоммититься первым.
             await self._session.rollback()
             existing = await self.get_by_idempotency_key(idempotency_key)
             if existing is not None:
                 return existing, False
             raise
 
-        await self._session.refresh(payment)
         return payment, True

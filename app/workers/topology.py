@@ -1,8 +1,7 @@
-"""RabbitMQ topology setup.
+"""Объявление топологии RabbitMQ.
 
-Declares all exchanges and queues (including the retry queue and DLQ, which
-have no direct subscriber) and binds them, using the shared topology objects
-from ``broker`` so declarations are identical to the consumer's subscriber.
+Ретрай-очередь и DLQ ни к кому не подписаны, поэтому объявляем всё явно здесь,
+до старта подписчиков. Идемпотентно — можно звать при каждом запуске.
 """
 
 from app.workers.broker import (
@@ -17,13 +16,6 @@ from app.workers.broker import (
 
 
 async def setup_topology() -> None:
-    """Idempotently declare exchanges, queues and bindings.
-
-    ``broker`` must already be connected (declared on FastStream startup).
-    ``declare_queue``/``declare_exchange`` return the live aio-pika objects,
-    which we bind together. Declarations use the shared RabbitQueue objects, so
-    their durability/arguments match the consumer's subscriber exactly.
-    """
     main_exchange = await broker.declare_exchange(payments_exchange)
     r_exchange = await broker.declare_exchange(retry_exchange)
     d_exchange = await broker.declare_exchange(dlx_exchange)

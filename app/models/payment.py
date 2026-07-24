@@ -18,7 +18,8 @@ class Payment(Base):
 
     amount: Mapped[Decimal] = mapped_column(Numeric(20, 2), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
-    description: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(1024))
+    # metadata занято SQLAlchemy, поэтому атрибут payment_metadata, а колонка metadata.
     payment_metadata: Mapped[dict] = mapped_column(
         "metadata", JSONB, nullable=False, default=dict, server_default="{}"
     )
@@ -26,15 +27,12 @@ class Payment(Base):
     status: Mapped[str] = mapped_column(
         String(16), nullable=False, default=PaymentStatus.PENDING, index=True
     )
-
-    # Unique idempotency key guards against duplicate payment creation.
+    # unique — защита от дублей платежа
     idempotency_key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
 
-    webhook_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    webhook_url: Mapped[str | None] = mapped_column(String(2048))
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
-    processed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

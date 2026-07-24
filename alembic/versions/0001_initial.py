@@ -62,7 +62,7 @@ def upgrade() -> None:
         sa.Column("published_at", sa.DateTime(timezone=True), nullable=True),
         sa.PrimaryKeyConstraint("id"),
     )
-    # Partial index accelerates the relay's "fetch pending" query.
+    # Частичный индекс под выборку pending-событий в relay.
     op.create_index(
         "ix_outbox_status_created",
         "outbox",

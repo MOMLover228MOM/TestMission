@@ -8,34 +8,30 @@ from app.core.constants import Currency, PaymentStatus
 
 
 class PaymentCreateRequest(BaseModel):
-    """Body for POST /api/v1/payments."""
-
-    amount: Decimal = Field(..., gt=0, description="Payment amount, must be positive")
+    # max_digits/decimal_places должны совпадать с колонкой Numeric(20, 2),
+    # иначе лишняя точность молча округлится в БД — для денег недопустимо.
+    amount: Decimal = Field(..., gt=0, max_digits=20, decimal_places=2)
     currency: Currency
     description: str | None = Field(default=None, max_length=1024)
     metadata: dict = Field(default_factory=dict)
-    webhook_url: HttpUrl | None = Field(
-        default=None, description="URL notified with the processing result"
-    )
+    webhook_url: HttpUrl | None = None
 
 
 class PaymentCreateResponse(BaseModel):
-    """202 Accepted response for payment creation."""
-
     payment_id: UUID
     status: PaymentStatus
     created_at: datetime
 
 
 class PaymentResponse(BaseModel):
-    """Detailed payment representation for GET /api/v1/payments/{id}."""
-
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     amount: Decimal
     currency: str
     description: str | None
+    # В модели поле называется payment_metadata (metadata занято SQLAlchemy),
+    # наружу отдаём как metadata.
     metadata: dict = Field(validation_alias="payment_metadata")
     status: PaymentStatus
     idempotency_key: str
